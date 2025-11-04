@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Потужнометр</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0c0c2e, #1a1a3e);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            z-index: 10;
+            position: relative;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            color: #4a9eff;
+            text-shadow: 0 0 10px rgba(74, 158, 255, 0.7);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            color: #a0c8ff;
+        }
+
+        .power-meter {
+            width: 100%;
+            background: rgba(20, 20, 50, 0.7);
+            border-radius: 20px;
+            padding: clamp(15px, 4vw, 25px);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            border: 2px solid #2a2a5a;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .meter-container {
+            height: clamp(60px, 12vw, 80px);
+            background: #111133;
+            border-radius: 15px;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #333355;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 13px;
+            background: linear-gradient(90deg, #00cc00, #66ff66);
+            transition: width 0.1s;
+            position: relative;
+        }
+
+        .meter-fill.warning {
+            background: linear-gradient(90deg, #ffcc00, #ffff66);
+        }
+
+        .meter-fill.danger {
+            background: linear-gradient(90deg, #ff3300, #ff6666);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+
+        .meter-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+            z-index: 2;
+        }
+
+        .alarm {
+            color: #ff3333;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            font-weight: bold;
+            text-align: center;
+            margin: 15px 0;
+            height: 30px;
+            visibility: hidden;
+        }
+
+        .alarm.active {
+            visibility: visible;
+            animation: blink 0.5s infinite;
+        }
+
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        .charge-button {
+            width: 100%;
+            padding: clamp(15px, 4vw, 20px);
+            background: linear-gradient(135deg, #2a5ca7, #4a9eff);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-size: clamp(1.2rem, 3vw, 1.5rem);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .charge-button:hover {
+            background: linear-gradient(135deg, #1e4a8a, #3a8eff);
+            transform: translateY(-2px);
+        }
+
+        .charge-button:active {
+            background: linear-gradient(135deg, #153a70, #2a7eff);
+            transform: translateY(1px);
+        }
+
+        .charge-button.charging {
+            background: linear-gradient(135deg, #ff3333, #ff6666);
+        }
+
+        .settings {
+            width: 100%;
+            background: rgba(20, 20, 50, 0.7);
+            border-radius: 20px;
+            padding: clamp(15px, 4vw, 25px);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            border: 2px solid #2a2a5a;
+        }
+
+        h2 {
+            color: #4a9eff;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: clamp(1.5rem, 4vw, 1.8rem);
+        }
+
+        .speed-options {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .speed-option {
+            flex: 1;
+            min-width: 120px;
+            padding: clamp(10px, 3vw, 15px);
+            background: #111133;
+            border: 2px solid #333355;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: clamp(0.9rem, 2.5vw, 1rem);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .speed-option:hover {
+            background: #1a1a44;
+        }
+
+        .speed-option.active {
+            background: #2a5ca7;
+            border-color: #4a9eff;
+            box-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
+        }
+
+        .radiation-effects {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(0, 255, 0, 0.3);
+            border-radius: 50%;
+            animation: float 3s infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-100px) translateX(20px); opacity: 0; }
+        }
+
+        .instructions {
+            text-align: center;
+            margin-top: 10px;
+            color: #a0c8ff;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+        }
+
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #6688cc;
+            font-size: clamp(0.8rem, 2vw, 0.9rem);
+            z-index: 10;
+            position: relative;
+        }
+
+        /* Взрыв */
+        .explosion {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+        }
+
+        .explosion.active {
+            display: block;
+        }
+
+        .explosion-particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: explode 1.5s forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        .explosion-image {
+            position: absolute;
+            width: clamp(200px, 50vw, 400px);
+            height: auto;
+            animation: imageExplode 2.5s forwards;
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(255, 50, 0, 0.9);
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 101;
+        }
+
+        @keyframes imageExplode {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                transform: translate(-50%, -50%) scale(1.1) rotate(5deg);
+                opacity: 1;
+            }
+            30% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+            70% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+            85% {
+                transform: translate(-50%, -50%) scale(1.1) rotate(-5deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 0;
+            }
+        }
+
+        .screen-shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(0, 0); }
+            10% { transform: translate(-10px, 5px); }
+            20% { transform: translate(8px, -6px); }
+            30% { transform: translate(-7px, 4px); }
+            40% { transform: translate(6px, -5px); }
+            50% { transform: translate(-5px, 3px); }
+            60% { transform: translate(4px, -4px); }
+            70% { transform: translate(-3px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            90% { transform: translate(-1px, 1px); }
+            100% { transform: translate(0, 0); }
+        }
+        
+        .sound-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .sound-btn {
+            padding: 8px 15px;
+            background: rgba(30, 30, 70, 0.8);
+            border: 1px solid #4a9eff;
+            border-radius: 10px;
+            color: #a0c8ff;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .sound-btn:hover {
+            background: rgba(50, 50, 100, 0.8);
+        }
+
+        /* Мобильная адаптация */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                gap: 20px;
+            }
+            
+            .power-meter, .settings {
+                border-radius: 15px;
+            }
+            
+            .meter-container {
+                border-radius: 10px;
+            }
+            
+            .meter-fill {
+                border-radius: 8px;
+            }
+            
+            .charge-button, .speed-option {
+                border-radius: 10px;
+            }
+
+            .explosion-image {
+                width: clamp(180px, 70vw, 300px);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .speed-options {
+                flex-direction: column;
+            }
+            
+            .sound-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .sound-btn {
+                width: 80%;
+            }
+
+            .explosion-image {
+                width: clamp(150px, 80vw, 250px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ПОТУЖНОМЕТР</h1>
+            <div class="subtitle">Вимірювач потужності з системою сповіщення</div>
+        </header>
+
+        <div class="power-meter">
+            <div class="meter-container">
+                <div class="meter-fill" id="meterFill"></div>
+                <div class="meter-text" id="meterText">0%</div>
+                <div class="radiation-effects" id="radiationEffects"></div>
+            </div>
+            <div class="alarm" id="alarm">ТРИВОГА! ПЕРЕВАНТАЖЕННЯ!</div>
+            <button class="charge-button" id="chargeButton">Утримувати для зарядки</button>
+            <div class="instructions">Натисніть і утримуйте кнопку для збільшення потужності</div>
+            
+            <div class="sound-controls">
+                <button class="sound-btn" id="muteBtn">Вимкнути звук</button>
+                <button class="sound-btn" id="pauseRadiationBtn">Пауза радиації</button>
+                <button class="sound-btn" id="resetBtn">Скинути</button>
+            </div>
+        </div>
+
+        <div class="settings">
+            <h2>Налаштування швидкості</h2>
+            <div class="speed-options">
+                <div class="speed-option active" data-speed="slow">Повільна</div>
+                <div class="speed-option" data-speed="normal">Звичайна</div>
+                <div class="speed-option" data-speed="fast">Висока</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Потужнометр &copy; 2023 | Утримуйте кнопку для зарядки
+    </footer>
+
+    <!-- Элемент взрыва -->
+    <div class="explosion" id="explosion"></div>
+
+    <!-- Аудио элементы -->
+    <audio id="radiationSound" src="sounds/radiation.mp3" loop></audio>
+    <audio id="music1" src="sounds/music1.mp3"></audio>
+    <audio id="music2" src="sounds/music2.mp3"></audio>
+    <audio id="explosionSound" src="sounds/explosion.mp3"></audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы DOM
+            const meterFill = document.getElementById('meterFill');
+            const meterText = document.getElementById('meterText');
+            const alarm = document.getElementById('alarm');
+            const chargeButton = document.getElementById('chargeButton');
+            const radiationEffects = document.getElementById('radiationEffects');
+            const speedOptions = document.querySelectorAll('.speed-option');
+            const explosion = document.getElementById('explosion');
+            const body = document.body;
+            const muteBtn = document.getElementById('muteBtn');
+            const pauseRadiationBtn = document.getElementById('pauseRadiationBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            
+            // Аудио элементы
+            const music1 = document.getElementById('music1');
+            const music2 = document.getElementById('music2');
+            const radiationSound = document.getElementById('radiationSound');
+            const explosionSound = document.getElementById('explosionSound');
+            
+            // Список изображений для взрыва с новыми именами
+            const explosionImages = [
+                'images/image1.jpg',
+                'images/image2.jpg', 
+                'images/image3.jpg'
+            ];
+            
+            // Переменные состояния
+            let powerLevel = 0;
+            let isCharging = false;
+            let chargeInterval;
+            let dischargeInterval;
+            let currentSpeed = 'normal';
+            let alarmTriggered = false;
+            let explosionTriggered = false;
+            let isMuted = false;
+            let radiationPaused = false;
+            let music1Played = false;
+            let music2Played = false;
+            let music2Timeout;
+            
+            // Настройки скорости зарядки
+            const speedSettings = {
+                slow: 0.3,
+                normal: 0.7,
+                fast: 1.5
+            };
+            
+            // Инициализация аудио
+            function initializeAudio() {
+                // Сбрасываем все аудио элементы
+                radiationSound.pause();
+                music1.pause();
+                music2.pause();
+                explosionSound.pause();
+                
+                // Сбрасываем текущее время воспроизведения
+                radiationSound.currentTime = 0;
+                music1.currentTime = 0;
+                music2.currentTime = 0;
+                explosionSound.currentTime = 0;
+                
+                // Очищаем таймеры
+                if (music2Timeout) {
+                    clearTimeout(music2Timeout);
+                }
+                
+                // Сбрасываем флаги музыки
+                music1Played = false;
+                music2Played = false;
+            }
+            
+            // Обработчики событий для кнопок скорости
+            speedOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    speedOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    currentSpeed = this.getAttribute('data-speed');
+                });
+            });
+            
+            // Обработчики событий для кнопки зарядки
+            chargeButton.addEventListener('mousedown', startCharging);
+            chargeButton.addEventListener('touchstart', startCharging);
+            
+            chargeButton.addEventListener('mouseup', stopCharging);
+            chargeButton.addEventListener('touchend', stopCharging);
+            chargeButton.addEventListener('mouseleave', stopCharging);
+            
+            // Обработчики для кнопок управления звуком
+            muteBtn.addEventListener('click', toggleMute);
+            pauseRadiationBtn.addEventListener('click', toggleRadiationPause);
+            resetBtn.addEventListener('click', resetAll);
+            
+            // Функции зарядки
+            function startCharging() {
+                if (isCharging) return;
+                
+                // Сброс состояния при начале новой зарядки
+                if (powerLevel === 0) {
+                    resetState();
+                }
+                
+                isCharging = true;
+                chargeButton.classList.add('charging');
+                
+                chargeInterval = setInterval(() => {
+                    powerLevel += speedSettings[currentSpeed];
+                    updatePowerMeter();
+                    
+                    // Воспроизведение звука радиации
+                    playRadiationSound();
+                    
+                    // Создание эффектов радиации
+                    createRadiationEffect();
+                    
+                    // Проверка на тревогу
+                    if (powerLevel >= 100 && !alarmTriggered) {
+                        triggerAlarm();
+                    }
+                    
+                    // Проверка на music1 (110%)
+                    if (powerLevel >= 110 && !music1Played && !explosionTriggered) {
+                        triggerMusic1();
+                    }
+                    
+                    // Проверка на взрыв (120%)
+                    if (powerLevel >= 120 && !explosionTriggered) {
+                        triggerExplosion();
+                    }
+                    
+                    // Проверка на остановку звуков при снижении до 50%
+                    if (powerLevel <= 50 && (music1Played || music2Played || explosionTriggered)) {
+                        stopAllAlarmSounds();
+                    }
+                }, 50);
+            }
+            
+            function stopCharging() {
+                if (!isCharging) return;
+                
+                isCharging = false;
+                chargeButton.classList.remove('charging');
+                clearInterval(chargeInterval);
+                
+                // Постепенное уменьшение мощности
+                dischargeInterval = setInterval(() => {
+                    powerLevel = Math.max(0, powerLevel - 0.5);
+                    updatePowerMeter();
+                    
+                    // Проверка на остановку звуков при снижении до 50%
+                    if (powerLevel <= 50 && (music1Played || music2Played || explosionTriggered)) {
+                        stopAllAlarmSounds();
+                    }
+                    
+                    if (powerLevel <= 0) {
+                        clearInterval(dischargeInterval);
+                        if (!radiationPaused) {
+                            radiationSound.pause();
+                            radiationSound.currentTime = 0;
+                        }
+                        // Полный сброс при достижении 0%
+                        resetState();
+                    }
+                }, 50);
+            }
+            
+            function resetAll() {
+                // Полный сброс состояния
+                clearInterval(chargeInterval);
+                clearInterval(dischargeInterval);
+                isCharging = false;
+                chargeButton.classList.remove('charging');
+                powerLevel = 0;
+                updatePowerMeter();
+                resetState();
+            }
+            
+            function resetState() {
+                // Сброс всех флагов и состояний
+                alarmTriggered = false;
+                explosionTriggered = false;
+                radiationPaused = false;
+                music1Played = false;
+                music2Played = false;
+                pauseRadiationBtn.textContent = "Пауза радиації";
+                
+                // Инициализация аудио
+                initializeAudio();
+                
+                // Сброс визуальных элементов
+                alarm.classList.remove('active');
+                explosion.classList.remove('active');
+                
+                // Очистка эффектов радиации
+                radiationEffects.innerHTML = '';
+            }
+            
+            function updatePowerMeter() {
+                // Ограничение мощности до 120%
+                powerLevel = Math.min(powerLevel, 120);
+                
+                // Обновление заполнения и текста
+                meterFill.style.width = `${powerLevel}%`;
+                meterText.textContent = `${Math.round(powerLevel)}%`;
+                
+                // Изменение цвета в зависимости от уровня
+                if (powerLevel < 70) {
+                    meterFill.className = 'meter-fill';
+                } else if (powerLevel < 100) {
+                    meterFill.className = 'meter-fill warning';
+                } else {
+                    meterFill.className = 'meter-fill danger';
+                }
+                
+                // Управление видимостью тревоги
+                if (powerLevel >= 100) {
+                    alarm.classList.add('active');
+                } else {
+                    alarm.classList.remove('active');
+                }
+            }
+            
+            function triggerAlarm() {
+                alarmTriggered = true;
+            }
+            
+            function triggerMusic1() {
+                music1Played = true;
+                
+                // Воспроизведение music1 при 110%
+                if (!isMuted) {
+                    music1.play().catch(e => console.log('Music1 play error:', e));
+                }
+            }
+            
+            function triggerExplosion() {
+                explosionTriggered = true;
+                
+                // Остановка звука радиации при взрыве
+                radiationSound.pause();
+                radiationSound.currentTime = 0;
+                radiationPaused = true;
+                pauseRadiationBtn.textContent = "Включити радіацію";
+                
+                // Воспроизведение звука взрыва
+                if (!isMuted) {
+                    explosionSound.play().catch(e => console.log('Explosion sound play error:', e));
+                }
+                
+                // Создание визуального эффекта взрыва
+                createExplosion();
+                
+                // Тряска экрана
+                body.classList.add('screen-shake');
+                setTimeout(() => {
+                    body.classList.remove('screen-shake');
+                }, 500);
+                
+                // Воспроизведение music2 после взрыва
+                music2Timeout = setTimeout(() => {
+                    if (!isMuted && !music2Played) {
+                        music2.play().catch(e => console.log('Music2 play error:', e));
+                        music2Played = true;
+                    }
+                }, 1000); // 1 секунда после взрыва
+            }
+            
+            function stopAllAlarmSounds() {
+                // Останавливаем все звуки тревоги при снижении до 50%
+                music1.pause();
+                music1.currentTime = 0;
+                music2.pause();
+                music2.currentTime = 0;
+                explosionSound.pause();
+                explosionSound.currentTime = 0;
+                
+                if (music2Timeout) {
+                    clearTimeout(music2Timeout);
+                }
+                
+                // Сбрасываем флаги музыки (но не explosionTriggered, чтобы взрыв не повторялся)
+                music1Played = false;
+                music2Played = false;
+            }
+            
+            function createExplosion() {
+                explosion.innerHTML = '';
+                explosion.classList.add('active');
+                
+                // Создание множества частиц взрыва
+                for (let i = 0; i < 150; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'explosion-particle';
+                    
+                    // Случайный размер и цвет
+                    const size = Math.random() * 30 + 10;
+                    const colors = ['#ff3300', '#ff6600', '#ff9900', '#ffff00', '#ffffff'];
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    particle.style.backgroundColor = color;
+                    particle.style.left = '50%';
+                    particle.style.top = '50%';
+                    
+                    // Случайное направление разлета
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = Math.random() * 500 + 300;
+                    const tx = Math.cos(angle) * distance;
+                    const ty = Math.sin(angle) * distance;
+                    
+                    particle.style.setProperty('--tx', `${tx}px`);
+                    particle.style.setProperty('--ty', `${ty}px`);
+                    
+                    // Случайная задержка анимации
+                    particle.style.animationDelay = `${Math.random() * 0.5}s`;
+                    
+                    explosion.appendChild(particle);
+                }
+                
+                // Создание ОДНОГО случайного изображения взрыва
+                const img = document.createElement('img');
+                img.className = 'explosion-image';
+                
+                // Случайное изображение из списка
+                const randomImage = explosionImages[Math.floor(Math.random() * explosionImages.length)];
+                img.src = randomImage;
+                img.alt = "Взрыв";
+                
+                explosion.appendChild(img);
+                
+                // Скрытие взрыва через 2.5 секунды
+                setTimeout(() => {
+                    explosion.classList.remove('active');
+                }, 2500);
+            }
+            
+            function playRadiationSound() {
+                if (radiationPaused || isMuted) return;
+                
+                if (radiationSound.paused) {
+                    radiationSound.play().catch(e => console.log('Radiation sound play error:', e));
+                }
+                
+                // Регулировка громкости в зависимости от уровня мощности
+                radiationSound.volume = Math.min(powerLevel / 100, 1);
+            }
+            
+            function createRadiationEffect() {
+                // Создание частиц радиации
+                const particleCount = Math.min(Math.floor(powerLevel / 10), 10);
+                
+                for (let i = 0; i < particleCount; i++) {
+                    setTimeout(() => {
+                        const particle = document.createElement('div');
+                        particle.className = 'particle';
+                        
+                        // Случайный размер и позиция
+                        const size = Math.random() * 10 + 5;
+                        const left = Math.random() * 100;
+                        
+                        particle.style.width = `${size}px`;
+                        particle.style.height = `${size}px`;
+                        particle.style.left = `${left}%`;
+                        particle.style.bottom = '0';
+                        
+                        // Случайный цвет с зеленым оттенком
+                        const greenValue = Math.floor(Math.random() * 155) + 100;
+                        particle.style.backgroundColor = `rgba(0, ${greenValue}, 0, ${0.2 + Math.random() * 0.3})`;
+                        
+                        // Случайная длительность анимации
+                        const duration = 2 + Math.random() * 3;
+                        particle.style.animationDuration = `${duration}s`;
+                        
+                        radiationEffects.appendChild(particle);
+                        
+                        // Удаление частицы после анимации
+                        setTimeout(() => {
+                            if (particle.parentNode) {
+                                particle.parentNode.removeChild(particle);
+                            }
+                        }, duration * 1000);
+                    }, i * 200);
+                }
+            }
+            
+            function toggleMute() {
+                isMuted = !isMuted;
+                
+                if (isMuted) {
+                    // Отключаем все звуки
+                    radiationSound.pause();
+                    music1.pause();
+                    music2.pause();
+                    explosionSound.pause();
+                    muteBtn.textContent = "Включити звук";
+                } else {
+                    // Включаем звуки, если они должны играть
+                    if (powerLevel > 0 && !radiationPaused) {
+                        radiationSound.play().catch(e => console.log('Radiation sound play error:', e));
+                    }
+                    muteBtn.textContent = "Вимкнути звук";
+                }
+            }
+            
+            function toggleRadiationPause() {
+                radiationPaused = !radiationPaused;
+                
+                if (radiationPaused) {
+                    radiationSound.pause();
+                    pauseRadiationBtn.textContent = "Включити радіацію";
+                } else {
+                    if (!isMuted && powerLevel > 0) {
+                        radiationSound.play().catch(e => console.log('Radiation sound play error:', e));
+                    }
+                    pauseRadiationBtn.textContent = "Пауза радиації";
+                }
+            }
+
+            // Инициализация при загрузке
+            initializeAudio();
+        });
+    </script>
+</body>
+</html>
