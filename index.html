@@ -10,6 +10,23 @@
             padding: 0;
             box-sizing: border-box;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* Запрет выделения для всех элементов */
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            /* Запрет выделения текста */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Разрешаем выделение только для элементов ввода */
+        input, textarea {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
         }
 
         body {
@@ -21,6 +38,13 @@
             align-items: center;
             padding: 20px;
             overflow: hidden;
+            /* Дополнительная защита для body */
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
 
         .container {
@@ -44,6 +68,13 @@
             color: #4a9eff;
             text-shadow: 0 0 10px rgba(74, 158, 255, 0.7);
             margin-bottom: 10px;
+            /* Запрет выделения для заголовков */
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
 
         .subtitle {
@@ -143,6 +174,13 @@
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
+            /* Запрет выделения для кнопки */
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
 
         .charge-button:hover {
@@ -194,6 +232,13 @@
             transition: all 0.2s;
             font-size: clamp(0.9rem, 2.5vw, 1rem);
             -webkit-tap-highlight-color: transparent;
+            /* Запрет выделения для опций скорости */
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
 
         .speed-option:hover {
@@ -354,6 +399,13 @@
             transition: all 0.2s;
             font-size: clamp(0.8rem, 2.5vw, 0.9rem);
             -webkit-tap-highlight-color: transparent;
+            /* Запрет выделения для кнопок звука */
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
         
         .sound-btn:hover {
@@ -409,9 +461,22 @@
                 width: clamp(150px, 80vw, 250px);
             }
         }
+
+        /* Дополнительная защита от выделения для iOS */
+        @supports (-webkit-touch-callout: none) {
+            body {
+                -webkit-user-select: none;
+                -webkit-touch-callout: none;
+            }
+        }
+
+        /* Запрет контекстного меню на всем документе */
+        .no-context-menu {
+            context-menu: none;
+        }
     </style>
 </head>
-<body>
+<body class="no-context-menu">
     <div class="container">
         <header>
             <h1>ПОТУЖНОМЕТР</h1>
@@ -460,6 +525,18 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Запрет контекстного меню (правой кнопки мыши)
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                return false;
+            });
+
+            // Запрет перетаскивания изображений
+            document.addEventListener('dragstart', function(e) {
+                e.preventDefault();
+                return false;
+            });
+
             // Элементы DOM
             const meterFill = document.getElementById('meterFill');
             const meterText = document.getElementById('meterText');
